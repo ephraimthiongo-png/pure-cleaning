@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cleaner Service Website – Full System</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #e0f7fa, #fff3e0);
+        overflow-x: hidden;
+        transition: background 0.3s, color 0.3s;
+    }
+    body.cleaner-mode {
+        background: linear-gradient(135deg, #263238, #37474f);
+        color: #FF0080;
+    }
+
+    /* Left hover panel */
+    .side-panel {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 50px;
+        height: 100vh;
+        background: #004d40;
+        color: white;
+        transition: width 0.3s;
+        z-index: 1000;
+        overflow: hidden;
+    }
+    .side-panel:hover {
+        width: 240px;
+    }
+    .side-panel h3 {
+        margin: 20px;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .side-panel h3 span {
+        font-size: 22px;
+    }
+    .side-panel a {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 20px;
+        color: white;
+        text-decoration: none;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    /* Tab panel */
+    .tab-panel {
+        position: fixed;
+        top: 0;
+        right: 0;
+        background: #00695c;
+        color: white;
+        padding: 10px 20px;
+        display: flex;
+        gap: 10px;
+        z-index: 1000;
+        border-bottom-left-radius: 10px;
+    }
+    .tab-panel button {
+        background: #004d40;
+        color: white;
+        border: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+
+    /* Sections */
+    .section {
+        display: none;
+        padding: 80px 20px;
+        max-width: 800px;
+        margin: auto;
+        animation: fadeIn 0.4s ease;
+    }
+    .active {
+        display: block;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Welcome animation */
+    .welcome-text {
+        font-size: 32px;
+        font-weight: bold;
+        text-align: center;
+        margin-top: 200px;
+        color: #004d40;
+        animation: pulse 2s infinite alternate;
+    }
+    .welcome-icons {
+        text-align: center;
+        font-size: 40px;
+        margin-top: 20px;
+    }
+    @keyframes pulse {
+        from { opacity: 0.4; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1.05); }
+    }
+
+    /* Forms */
+    label { display: block; margin-top: 10px; }
+    input, textarea, select {
+        width: 100%;
+        padding: 8px;
+        margin-top: 4px;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+    }
+    .buttons {
+        margin-top: 15px;
+        display: flex;
+        gap: 10px;
+    }
+    .buttons button {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .save-btn { background: #ffb300; }
+    .submit-btn { background: #43a047; color: white; }
+
+    /* Contact bubble */
+    .contact-bubble {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 60px;
+        height: 60px;
+        background: #ff7043;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        z-index: 1000;
+    }
+
+    /* Modal */
+    .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.5);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1100;
+    }
+    .modal-content {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        width: 90%;
+        max-width: 400px;
+    }
+
+    /* Cleaner admin */
+    .admin-box {
+        margin-top: 30px;
+        padding: 15px;
+        border-radius: 10px;
+        background: #e0f2f1;
+        display: none;
+    }
+    .request-item {
+        border-bottom: 1px solid #ccc;
+        padding: 10px 0;
+    }
+    .request-item button {
+        background: #43a047;
+        color: white;
+        border: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    /* Dashboard lists */
+    .list-box {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 8px;
+        background: #fafafa;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    /* Icons */
+    .icon {
+        font-size: 22px;
+    }
+</style>
+</head>
+
+<body>
+
+<!-- LEFT PANEL -->
+<div class="side-panel">
+    <h3><span>🧹</span> Menu</h3>
+    <a onclick="showSection('home')"><span class="icon">🏠</span> Home</a>
+    <a onclick="showSection('shoe')"><span class="icon">👟</span> Shoe Cleaning</a>
+    <a onclick="showSection('cabin')"><span class="icon">🏕️</span> Cabin Cleaning</a>
+    <a onclick="showSection('dashboard')"><span class="icon">📊</span> Cleaner Dashboard</a>
+    <a onclick="showSection('tracking')"><span class="icon">📁</span> Request Tracking</a>
+    <a onclick="showSection('reviews')"><span class="icon">⭐</span> Reviews</a>
+    <a onclick="cleanerLogin()"><span class="icon">🔑</span> Cleaner Login</a>
+    <a onclick="cleanerLogout()"><span class="icon">🚪</span> Cleaner Logout</a>
+</div>
+
+<!-- TAB PANEL -->
+<div class="tab-panel">
+    <button onclick="showSection('home')">Home</button>
+    <button onclick="history.back()">Back</button>
+    <button onclick="history.forward()">Forward</button>
+</div>
+
+<!-- HOME SECTION -->
+<div id="home" class="section active">
+    <div class="welcome-text">Have a wonderful experience</div>
+    <div class="welcome-icons">👟 🧽 🏕️ ✨</div>
+</div>
+
+<!-- SHOE CLEANING SECTION -->
+<div id="shoe" class="section">
+    <h1>👟 Shoe Cleaning</h1>
+    <p>Tell us how many pairs and when you want them cleaned.</p>
+
+    <label>Number of pairs:</label>
+    <input type="number" id="shoePairs" min="1">
+
+    <label>When do you want them washed?</label>
+    <input type="datetime-local" id="shoeDate">
+
+    <label>Extra descriptions:</label>
+    <textarea id="shoeNotes" placeholder="Colors, materials, special care..."></textarea>
+
+    <div class="buttons">
+        <button class="save-btn" onclick="saveShoe()">Save & Continue Later</button>
+        <button class="submit-btn" onclick="submitShoe()">Submit</button>
+    </div>
+
+    <div class="admin-box" id="shoeAdmin">
+        <h2>Cleaner Panel – Shoe Cleaning</h2>
+
+        <label>Set availability (e.g. Mon–Fri, 2–6 PM):</label>
+        <input type="text" id="shoeAvail">
+        <button onclick="saveShoeAvail()">Save Availability</button>
+
+        <p><strong>Availability:</strong> <span id="shoeAvailDisplay"></span></p>
+
+        <h3>Pending & accepted requests (auto‑sorted by date):</h3>
+        <div id="shoeRequests" class="list-box"></div>
+    </div>
+</div>
+
+<!-- CABIN CLEANING SECTION -->
+<div id="cabin" class="section">
+    <h1>🏕️ Cabin Cleaning</h1>
+    <p>Choose what you want cleaned and when.</p>
+
+    <label>Select services:</label>
+    <label><input type="checkbox" id="bathroom"> Bathroom cleaning</label>
+    <label><input type="checkbox" id="floor"> Floor scrubbing</label>
+    <label><input type="checkbox" id="surface"> Surface cleaning</label>
+    <label><input type="checkbox" id="drain"> Drain cleaning</label>
+    <label><input type="checkbox" id="glass"> Glass cleaning</label>
+    <label><input type="checkbox" id="furniture"> Furniture dusting</label>
+
+    <label>Cleaning date:</label>
+    <input type="datetime-local" id="cabinDate">
+
+    <label>Extra notes:</label>
+    <textarea id="cabinNotes" placeholder="Size of cabin, special requests..."></textarea>
+
+    <div class="buttons">
+        <button class="save-btn" onclick="saveCabin()">Save & Continue Later</button>
+        <button class="submit-btn" onclick="submitCabin()">Submit</button>
+    </div>
+
+    <div class="admin-box" id="cabinAdmin">
+        <h2>Cleaner Panel – Cabin Cleaning</h2>
+
+        <label>Set availability (e.g. weekends, 9–5):</label>
+        <input type="text" id="cabinAvail">
+        <button onclick="saveCabinAvail()">Save Availability</button>
+
+        <p><strong>Availability:</strong> <span id="cabinAvailDisplay"></span></p>
+
+        <h3>Pending & accepted requests (auto‑sorted by date):</h3>
+        <div id="cabinRequests" class="list-box"></div>
+    </div>
+</div>
+
+<!-- CLEANER DASHBOARD SECTION -->
+<div id="dashboard" class="section">
+    <h1>📊 Cleaner Dashboard</h1>
+    <p>Overview of all activity.</p>
+
+    <div class="admin-box" id="dashboardAdmin">
+        <h2>Availability Calendar (simple view)</h2>
+        <p><strong>Shoe availability:</strong> <span id="dashShoeAvail"></span></p>
+        <p><strong>Cabin availability:</strong> <span id="dashCabinAvail"></span></p>
+
+        <h2>Notifications</h2>
+        <div id="notifications" class="list-box"></div>
+
+        <h2>Request History (accepted)</h2>
+        <div id="historyBox" class="list-box"></div>
+
+        <h2>Change Cleaner Password</h2>
+        <label>New password:</label>
+        <input type="password" id="newPassword">
+        <button onclick="changePassword()">Change Password</button>
+    </div>
+
+    <p id="dashboardLocked">Cleaner login required to view dashboard.</p>
+</div>
+
+<!-- REQUEST TRACKING SECTION -->
+<div id="tracking" class="section">
+    <h1>📁 Request Tracking</h1>
+    <p>See all shoe and cabin requests (for cleaner).</p>
+
+    <div class="admin-box" id="trackingAdmin">
+        <h2>Shoe Requests</h2>
+        <div id="trackShoe" class="list-box"></div>
+
+        <h2>Cabin Requests</h2>
+        <div id="trackCabin" class="list-box"></div>
+    </div>
+
+    <p id="trackingLocked">Cleaner login required to view tracking.</p>
+</div>
+
+<!-- REVIEWS SECTION -->
+<div id="reviews" class="section">
+    <h1>⭐ Reviews</h1>
+    <p>What customers have said about the service.</p>
+
+    <div id="reviewsList" class="list-box"></div>
+</div>
+
+<!-- CONTACT BUBBLE -->
+<div class="contact-bubble" onclick="openModal()">☎</div>
+
+<!-- CONTACT MODAL -->
+<div class="modal" id="contactModal">
+    <div class="modal-content">
+        <h2>Contact & Feedback</h2>
+        <p><strong>Phone:</strong> +261-XX-XXX-XXXX</p>
+        <p><strong>Email:</strong> cleaner@example.com</p>
+
+        <label>Leave a comment:</label>
+        <textarea id="commentBox"></textarea>
+
+        <button onclick="saveComment()">Save Comment</button>
+        <button onclick="closeModal()">Close</button>
+    </div>
+</div>
+
+<script>
+/* SECTION SWITCHING */
+function showSection(id) {
+    document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+}
+
+/* CLEANER LOGIN */
+let cleanerLoggedIn = false;
+let cleanerPassword = localStorage.getItem('cleanerPassword') || '1234';
+
+function cleanerLogin() {
+    const pass = prompt("Enter cleaner password:");
+    if (pass === cleanerPassword) {
+        cleanerLoggedIn = true;
+        document.querySelectorAll('.admin-box').forEach(box => {
+            box.style.display = 'block';
+        });
+        document.getElementById('dashboardLocked').style.display = 'none';
+        document.getElementById('trackingLocked').style.display = 'none';
+        document.body.classList.add('cleaner-mode');
+        alert("Cleaner mode activated.");
+        loadDashboard();
+        loadTracking();
+    } else {
+        alert("Incorrect password.");
+    }
+}
+
+function cleanerLogout() {
+    cleanerLoggedIn = false;
+    document.querySelectorAll('.admin-box').forEach(box => {
+        box.style.display = 'none';
+    });
+    document.getElementById('dashboardLocked').style.display = 'block';
+    document.getElementById('trackingLocked').style.display = 'block';
+    document.body.classList.remove('cleaner-mode');
+    alert("Cleaner logged out.");
+}
+
+function changePassword() {
+    if (!cleanerLoggedIn) return alert("Cleaner login required.");
+    const newPass = document.getElementById('newPassword').value;
+    if (!newPass) return alert("Enter a new password.");
+    cleanerPassword = newPass;
+    localStorage.setItem('cleanerPassword', newPass);
+    alert("Password changed.");
+    document.getElementById('newPassword').value = '';
+}
+
+/* CONTACT MODAL & COMMENTS */
+function openModal() {
+    document.getElementById('contactModal').style.display = 'flex';
+}
+function closeModal() {
+    document.getElementById('contactModal').style.display = 'none';
+}
+function saveComment() {
+    const text = document.getElementById('commentBox').value;
+    if (text.trim()) {
+        const comments = JSON.parse(localStorage.getItem('comments') || '[]');
+        comments.push(text);
+        localStorage.setItem('comments', JSON.stringify(comments));
+        alert('Comment saved!');
+        document.getElementById('commentBox').value = '';
+        loadReviews();
+    }
+}
+
+/* SHOE CLEANING */
+function saveShoe() {
+    const data = {
+        pairs: shoePairs.value,
+        date: shoeDate.value,
+        notes: shoeNotes.value
+    };
+    localStorage.setItem('shoeForm', JSON.stringify(data));
+    alert('Saved!');
+}
+function submitShoe() {
+    const reqs = JSON.parse(localStorage.getItem('shoeRequests') || '[]');
+    const newReq = {
+        pairs: shoePairs.value,
+        date: shoeDate.value,
+        notes: shoeNotes.value,
+        status: 'Pending',
+        type: 'shoe'
+    };
+    reqs.push(newReq);
+    localStorage.setItem('shoeRequests', JSON.stringify(reqs));
+    alert('Submitted!');
+    addNotification("New shoe cleaning request submitted.");
+    loadShoeRequests();
+    loadTracking();
+}
+function saveShoeAvail() {
+    localStorage.setItem('shoeAvail', shoeAvail.value);
+    shoeAvailDisplay.textContent = shoeAvail.value;
+    loadDashboard();
+}
+function loadShoeRequests() {
+    const box = document.getElementById('shoeRequests');
+    box.innerHTML = '';
+    let reqs = JSON.parse(localStorage.getItem('shoeRequests') || '[]');
+    reqs.sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+    reqs.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'request-item';
+        div.innerHTML = `
+            <p><strong>Pairs:</strong> ${r.pairs}</p>
+            <p><strong>Date:</strong> ${r.date}</p>
+            <p><strong>Notes:</strong> ${r.notes}</p>
+            <p><strong>Status:</strong> ${r.status}</p>
+            <button onclick="acceptShoe(${i})">Accept</button>
+        `;
+        box.appendChild(div);
+    });
+}
+function acceptShoe(i) {
+    if (!cleanerLoggedIn) return alert("Cleaner login required.");
+    const reqs = JSON.parse(localStorage.getItem('shoeRequests') || '[]');
+    reqs[i].status = 'Accepted';
+    localStorage.setItem('shoeRequests', JSON.stringify(reqs));
+    addNotification("Shoe request accepted.");
+    addHistory(reqs[i]);
+    loadShoeRequests();
+    loadTracking();
+}
+
+/* CABIN CLEANING */
+function saveCabin() {
+    const data = {
+        bathroom: bathroom.checked,
+        floor: floor.checked,
+        surface: surface.checked,
+        drain: drain.checked,
+        glass: glass.checked,
+        furniture: furniture.checked,
+        date: cabinDate.value,
+        notes: cabinNotes.value
+    };
+    localStorage.setItem('cabinForm', JSON.stringify(data));
+    alert('Saved!');
+}
+function submitCabin() {
+    const services = [];
+    ['bathroom','floor','surface','drain','glass','furniture'].forEach(id => {
+        if (document.getElementById(id).checked) services.push(id);
+    });
+    const reqs = JSON.parse(localStorage.getItem('cabinRequests') || '[]');
+    const newReq = {
+        services,
+        date: cabinDate.value,
+        notes: cabinNotes.value,
+        status: 'Pending',
+        type: 'cabin'
+    };
+    reqs.push(newReq);
+    localStorage.setItem('cabinRequests', JSON.stringify(reqs));
+    alert('Submitted!');
+    addNotification("New cabin cleaning request submitted.");
+    loadCabinRequests();
+    loadTracking();
+}
+function saveCabinAvail() {
+    localStorage.setItem('cabinAvail', cabinAvail.value);
+    cabinAvailDisplay.textContent = cabinAvail.value;
+    loadDashboard();
+}
+function loadCabinRequests() {
+    const box = document.getElementById('cabinRequests');
+    box.innerHTML = '';
+    let reqs = JSON.parse(localStorage.getItem('cabinRequests') || '[]');
+    reqs.sort((a,b) => (a.date || '').localeCompare(b.date || ''));
+    reqs.forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'request-item';
+        div.innerHTML = `
+            <p><strong>Services:</strong> ${r.services.join(', ')}</p>
+            <p><strong>Date:</strong> ${r.date}</p>
+            <p><strong>Notes:</strong> ${r.notes}</p>
+            <p><strong>Status:</strong> ${r.status}</p>
+            <button onclick="acceptCabin(${i})">Accept</button>
+        `;
+        box.appendChild(div);
+    });
+}
+function acceptCabin(i) {
+    if (!cleanerLoggedIn) return alert("Cleaner login required.");
+    const reqs = JSON.parse(localStorage.getItem('cabinRequests') || '[]');
+    reqs[i].status = 'Accepted';
+    localStorage.setItem('cabinRequests', JSON.stringify(reqs));
+    addNotification("Cabin request accepted.");
+    addHistory(reqs[i]);
+    loadCabinRequests();
+    loadTracking();
+}
+
+/* DASHBOARD: notifications, history, calendar */
+function addNotification(text) {
+    const notes = JSON.parse(localStorage.getItem('notifications') || '[]');
+    notes.push({ text, time: new Date().toLocaleString() });
+    localStorage.setItem('notifications', JSON.stringify(notes));
+    loadDashboard();
+}
+function addHistory(req) {
+    const history = JSON.parse(localStorage.getItem('history') || '[]');
+    history.push({ ...req, acceptedAt: new Date().toLocaleString() });
+    localStorage.setItem('history', JSON.stringify(history));
+    loadDashboard();
+}
+function loadDashboard() {
+    if (!cleanerLoggedIn) return;
+    document.getElementById('dashShoeAvail').textContent = localStorage.getItem('shoeAvail') || 'Not set';
+    document.getElementById('dashCabinAvail').textContent = localStorage.getItem('cabinAvail') || 'Not set';
+
+    const notesBox = document.getElementById('notifications');
+    notesBox.innerHTML = '';
+    const notes = JSON.parse(localStorage.getItem('notifications') || '[]');
+    notes.slice().reverse().forEach(n => {
+        const div = document.createElement('div');
+        div.innerHTML = `<strong>${n.time}:</strong> ${n.text}`;
+        notesBox.appendChild(div);
+    });
+
+    const historyBox = document.getElementById('historyBox');
+    historyBox.innerHTML = '';
+    const history = JSON.parse(localStorage.getItem('history') || '[]');
+    history.slice().reverse().forEach(h => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <p><strong>Type:</strong> ${h.type}</p>
+            <p><strong>Date:</strong> ${h.date}</p>
+            <p><strong>Notes:</strong> ${h.notes}</p>
+            <p><strong>Accepted at:</strong> ${h.acceptedAt}</p>
+        `;
+        historyBox.appendChild(div);
+    });
+}
+
+/* TRACKING PAGE */
+function loadTracking() {
+    if (!cleanerLoggedIn) return;
+    const trackShoe = document.getElementById('trackShoe');
+    const trackCabin = document.getElementById('trackCabin');
+    trackShoe.innerHTML = '';
+    trackCabin.innerHTML = '';
+
+    const shoeReqs = JSON.parse(localStorage.getItem('shoeRequests') || '[]');
+    shoeReqs.forEach(r => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <p><strong>Pairs:</strong> ${r.pairs}</p>
+            <p><strong>Date:</strong> ${r.date}</p>
+            <p><strong>Status:</strong> ${r.status}</p>
+        `;
+        trackShoe.appendChild(div);
+    });
+
+    const cabinReqs = JSON.parse(localStorage.getItem('cabinRequests') || '[]');
+    cabinReqs.forEach(r => {
+        const div = document.createElement('div');
+        div.innerHTML = `
+            <p><strong>Services:</strong> ${r.services.join(', ')}</p>
+            <p><strong>Date:</strong> ${r.date}</p>
+            <p><strong>Status:</strong> ${r.status}</p>
+        `;
+        trackCabin.appendChild(div);
+    });
+}
+
+/* REVIEWS PAGE */
+function loadReviews() {
+    const box = document.getElementById('reviewsList');
+    box.innerHTML = '';
+    const comments = JSON.parse(localStorage.getItem('comments') || '[]');
+    if (!comments.length) {
+        box.innerHTML = '<p>No reviews yet. Be the first!</p>';
+        return;
+    }
+    comments.slice().reverse().forEach(c => {
+        const div = document.createElement('div');
+        div.style.marginBottom = '8px';
+        div.innerHTML = `⭐ ${c}`;
+        box.appendChild(div);
+    });
+}
+
+/* INITIAL LOAD */
+window.onload = function() {
+    shoeAvailDisplay.textContent = localStorage.getItem('shoeAvail') || '';
+    cabinAvailDisplay.textContent = localStorage.getItem('cabinAvail') || '';
+    loadShoeRequests();
+    loadCabinRequests();
+    loadReviews();
+};
+</script>
+
+</body>
+</html>
